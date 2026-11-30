@@ -1,0 +1,493 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Calendrier de l'avent</title>
+    <style>
+        /* === VARIABLES CSS === */
+        :root {
+            --bg-paper: #FFFFFF;
+            --kraft: #E3F1EF; /* turquoise très pâle */
+            --border-brown: #4A3B32;
+            --ink: #2C221E;
+            --accent: #3E8A87; /* turquoise doux */
+            --font-serif: 'Georgia', serif;
+            --font-typewriter: 'Courier New', Courier, monospace;
+        }
+
+        /* === RESET & BASE === */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background-color: var(--bg-paper);
+            color: var(--ink);
+            font-family: var(--font-serif);
+            line-height: 1.6;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 2rem 1rem;
+        }
+
+        /* === EN-TÊTE === */
+        header {
+            text-align: center;
+            margin-bottom: 3rem;
+            max-width: 800px;
+        }
+
+        h1 {
+            font-family: var(--font-serif);
+            font-size: 2.5rem;
+            font-weight: normal;
+            color: var(--accent);
+            margin-bottom: 1rem;
+            border-bottom: 2px solid var(--border-brown);
+            display: inline-block;
+            padding-bottom: 0.5rem;
+        }
+
+        .intro {
+            font-size: 1.1rem;
+            font-style: italic;
+            color: var(--ink);
+            opacity: 0.9;
+        }
+
+        /* === GRILLE DU CALENDRIER === */
+        .calendar-grid {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 1.5rem;
+            max-width: 1000px;
+            width: 100%;
+            margin-bottom: 3rem;
+        }
+
+        /* Responsive : 3 colonnes sur tablette, 2 sur mobile */
+        @media (max-width: 768px) {
+            .calendar-grid {
+                grid-template-columns: repeat(3, 1fr);
+                gap: 1rem;
+            }
+            h1 { font-size: 2rem; }
+        }
+        @media (max-width: 480px) {
+            .calendar-grid {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 0.8rem;
+            }
+        }
+
+        /* === CASES (Jours) === */
+        .box {
+            background-color: var(--kraft);
+            border: 2px dashed var(--border-brown);
+            aspect-ratio: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: var(--font-typewriter);
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: var(--border-brown);
+            cursor: pointer;
+            position: relative;
+            transition: all 0.3s ease;
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .box:hover {
+            transform: scale(1.03);
+            background-color: #D2E8E5;
+            box-shadow: 4px 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .box.locked {
+            cursor: not-allowed;
+            opacity: 0.55;
+        }
+
+        .box.locked:hover {
+            transform: none;
+            background-color: var(--kraft);
+            box-shadow: 2px 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .box.locked::after {
+            content: '🔒';
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            font-size: 0.9rem;
+        }
+
+        .box.opened {
+            background-color: var(--bg-paper);
+            border: 1px solid var(--border-brown);
+            color: rgba(74, 59, 50, 0.4); /* Texte estompé */
+        }
+        
+        .box.opened::after {
+            content: '♥';
+            position: absolute;
+            bottom: 5px;
+            right: 8px;
+            font-size: 1rem;
+            color: var(--accent);
+            font-family: Arial, sans-serif; /* Pour s'assurer que le coeur s'affiche bien */
+        }
+
+        /* === MODALE (Polaroid) === */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background-color: rgba(44, 34, 30, 0.85); /* Fond sombre encré */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.3s ease;
+            padding: 1rem;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            pointer-events: auto;
+        }
+
+        .polaroid {
+            background-color: #FFF;
+            padding: 1rem 1rem 3rem 1rem;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.5);
+            max-width: 450px;
+            width: 100%;
+            position: relative;
+            transform: translateY(20px) rotate(-2deg);
+            transition: transform 0.3s ease;
+        }
+
+        .modal-overlay.active .polaroid {
+            transform: translateY(0) rotate(-1deg);
+        }
+
+        .close-btn {
+            position: absolute;
+            top: -15px;
+            right: -15px;
+            background-color: var(--accent);
+            color: #FFF;
+            width: 35px;
+            height: 35px;
+            border-radius: 50%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            cursor: pointer;
+            font-family: sans-serif;
+            font-weight: bold;
+            font-size: 1.2rem;
+            border: 2px solid var(--bg-paper);
+            box-shadow: 0 2px 5px rgba(0,0,0,0.3);
+        }
+
+        .polaroid-img-container {
+            width: 100%;
+            aspect-ratio: 1;
+            background-color: #EEE;
+            margin-bottom: 1.5rem;
+            border: 1px solid #CCC;
+            overflow: hidden;
+        }
+
+        .polaroid img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            display: block;
+        }
+
+        .polaroid-content {
+            text-align: center;
+        }
+
+        .polaroid-date {
+            font-family: var(--font-typewriter);
+            font-size: 0.9rem;
+            color: var(--border-brown);
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+        }
+
+        .polaroid-title {
+            font-size: 1.4rem;
+            color: var(--accent);
+            margin-bottom: 0.8rem;
+            line-height: 1.2;
+        }
+
+        .polaroid-text {
+            font-size: 1rem;
+            font-style: italic;
+        }
+
+        /* === TOAST (Message d'alerte doux) === */
+        #toast {
+            position: fixed;
+            bottom: -100px;
+            left: 50%;
+            transform: translateX(-50%);
+            background-color: var(--border-brown);
+            color: var(--bg-paper);
+            padding: 1rem 2rem;
+            border-radius: 4px;
+            font-family: var(--font-serif);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            transition: bottom 0.4s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            z-index: 2000;
+            text-align: center;
+            width: max-content;
+            max-width: 90vw;
+        }
+
+        #toast.show {
+            bottom: 30px;
+        }
+
+        /* === PIED DE PAGE & MODE APERÇU === */
+        footer {
+            margin-top: auto;
+            padding-top: 2rem;
+            width: 100%;
+            text-align: center;
+        }
+
+        #preview-btn {
+            background: none;
+            border: none;
+            color: var(--ink);
+            opacity: 0.2;
+            font-family: var(--font-typewriter);
+            font-size: 0.8rem;
+            cursor: pointer;
+            text-decoration: underline;
+            transition: opacity 0.2s;
+        }
+        #preview-btn:hover {
+            opacity: 0.6;
+        }
+        #preview-status {
+            font-size: 0.8rem;
+            color: var(--accent);
+            display: none;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <h1>24 jours d'Avent,<br>— 24 étapes de nous deux —</h1>
+        <p class="intro">Chaque jour, un souvenir de nous. Chaque jours tu découvrira une étape de notre couple, avec une sélection de 24 photos de toi ou nous choisis par mes soins ! </p>
+    </header>
+
+    <main class="calendar-grid" id="calendar-grid">
+        <!-- Les cases seront générées ici par JavaScript -->
+    </main>
+
+    <footer>
+        <button id="preview-btn">Mode aperçu (Développement)</button>
+        <p id="preview-status">Mode aperçu activé : Toutes les cases sont déverrouillées.</p>
+    </footer>
+
+
+    <!-- Modale Polaroid -->
+    <div class="modal-overlay" id="modal">
+        <div class="polaroid">
+            <div class="close-btn" id="close-modal">×</div>
+            <div class="polaroid-img-container">
+                <img id="modal-img" src="" alt="Souvenir">
+            </div>
+            <div class="polaroid-content">
+                <div class="polaroid-date" id="modal-date">Date</div>
+                <h2 class="polaroid-title" id="modal-title">Titre du souvenir</h2>
+                <p class="polaroid-text" id="modal-text">Texte du souvenir...</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Message Toast -->
+    <div id="toast">Patience, ce souvenir s'ouvrira le X décembre...</div>
+
+    <script>
+        // ==========================================
+        // 1. DONNÉES DES SOUVENIRS (À PERSONNALISER)
+        // ==========================================
+        // Remplacez les textes et les URL des images par les vôtres.
+        const souvenirs = [
+            { jour: 1, titre: "Notre première rencontre", dateSouvenir: "15 Mai 2022", photo: "https://picsum.photos/seed/amour1/400/400", texte: "Je me souviens encore de l'endroit exact. J'étais tellement nerveux, mais ton sourire a immédiatement tout effacé." },
+            { jour: 2, titre: "Le premier restaurant", dateSouvenir: "22 Mai 2022", photo: "https://picsum.photos/seed/amour2/400/400", texte: "On a discuté pendant des heures. La nourriture était froide à la fin, mais on s'en fichait royalement." },
+            { jour: 3, titre: "Ce fou rire sous la pluie", dateSouvenir: "10 Juin 2022", photo: "https://picsum.photos/seed/amour3/400/400", texte: "Trempés jusqu'aux os, sans parapluie. C'est à cet instant précis que j'ai su que j'étais amoureux." },
+            { jour: 4, titre: "Notre premier baiser", dateSouvenir: "15 Juin 2022", photo: "https://picsum.photos/seed/amour4/400/400", texte: "Sur ce banc, sous les lampadaires. Le temps s'est arrêté juste pour nous." },
+            { jour: 5, titre: "Présentation aux amis", dateSouvenir: "4 Juillet 2022", photo: "https://picsum.photos/seed/amour5/400/400", texte: "Tu les as tous charmés en moins de 5 minutes. J'étais tellement fier d'être à tes côtés." },
+            { jour: 6, titre: "Premier week-end à la mer", dateSouvenir: "20 Août 2022", photo: "https://picsum.photos/seed/amour6/400/400", texte: "Le vent dans tes cheveux, le bruit des vagues. Un de mes souvenirs les plus paisibles." },
+            { jour: 7, titre: "Ce concert inoubliable", dateSouvenir: "12 Septembre 2022", photo: "https://picsum.photos/seed/amour7/400/400", texte: "On a chanté faux, on a dansé mal, mais on a créé le meilleur des souvenirs." },
+            { jour: 8, titre: "L'adoption de notre plante", dateSouvenir: "5 Octobre 2022", photo: "https://picsum.photos/seed/amour8/400/400", texte: "Notre première 'responsabilité' commune. Contre toute attente, elle est toujours en vie !" },
+            { jour: 9, titre: "Notre premier Noël", dateSouvenir: "25 Décembre 2022", photo: "https://picsum.photos/seed/amour9/400/400", texte: "Le premier d'une longue série. Ton visage en ouvrant ce cadeau valait tout l'or du monde." },
+            { jour: 10, titre: "Bataille de boules de neige", dateSouvenir: "15 Janvier 2023", photo: "https://picsum.photos/seed/amour10/400/400", texte: "Tu m'as eu par surprise. J'ai eu froid, mais mon cœur n'a jamais eu aussi chaud." },
+            { jour: 11, titre: "La Saint-Valentin surprise", dateSouvenir: "14 Février 2023", photo: "https://picsum.photos/seed/amour11/400/400", texte: "J'avais gardé le secret pendant des semaines. Te voir heureuse est ma plus belle récompense." },
+            { jour: 12, titre: "La grosse dispute...", dateSouvenir: "10 Mars 2023", photo: "https://picsum.photos/seed/amour12/400/400", texte: "...et surtout la magnifique réconciliation qui a suivi. On en est ressortis plus forts." },
+            { jour: 13, titre: "Voyage en Italie", dateSouvenir: "2 Mai 2023", photo: "https://picsum.photos/seed/amour13/400/400", texte: "Les pizzas, le soleil, et toi. La définition parfaite du bonheur." },
+            { jour: 14, titre: "Cuisine à 4 mains", dateSouvenir: "18 Juin 2023", photo: "https://picsum.photos/seed/amour14/400/400", texte: "La cuisine était un champ de bataille, le gâteau était raté, mais on a tellement ri." },
+            { jour: 15, titre: "Ton anniversaire surprise", dateSouvenir: "24 Juillet 2023", photo: "https://picsum.photos/seed/amour15/400/400", texte: "Voir les larmes de joie dans tes yeux restera gravé dans ma mémoire pour toujours." },
+            { jour: 16, titre: "Remise des clés", dateSouvenir: "15 Septembre 2023", photo: "https://picsum.photos/seed/amour16/400/400", texte: "Notre chez nous. Le début d'un nouveau chapitre, ensemble." },
+            { jour: 17, titre: "Montage des meubles", dateSouvenir: "16 Septembre 2023", photo: "https://picsum.photos/seed/amour17/400/400", texte: "L'épreuve ultime du couple survécue avec brio (et un peu de sueur)." },
+            { jour: 18, titre: "Soirée film sous le plaid", dateSouvenir: "10 Novembre 2023", photo: "https://picsum.photos/seed/amour18/400/400", texte: "Tu t'es endormie au bout de 10 minutes, comme d'habitude. Je t'ai regardée dormir." },
+            { jour: 19, titre: "Nouvel An à Paris", dateSouvenir: "31 Décembre 2023", photo: "https://picsum.photos/seed/amour19/400/400", texte: "Minuit, toi, moi. Je ne voulais être nulle part ailleurs dans l'univers." },
+            { jour: 20, titre: "La petite balade en forêt", dateSouvenir: "14 Avril 2024", photo: "https://picsum.photos/seed/amour20/400/400", texte: "Un moment suspendu, sans téléphone, juste la nature et nos conversations infinies." },
+            { jour: 21, titre: "Le pique-nique improvisé", dateSouvenir: "22 Juin 2024", photo: "https://picsum.photos/seed/amour21/400/400", texte: "Du pain, du fromage, et une vue magnifique. La simplicité qu'on aime tant." },
+            { jour: 22, titre: "La nuit des étoiles filantes", dateSouvenir: "12 Août 2024", photo: "https://picsum.photos/seed/amour22/400/400", texte: "J'ai fait un vœu cette nuit-là. Et je peux dire qu'il s'est réalisé." },
+            { jour: 23, titre: "Notre petit cocon", dateSouvenir: "Novembre 2024", photo: "https://picsum.photos/seed/amour23/400/400", texte: "Chaque matin passé à tes côtés me confirme que j'ai fait le bon choix." },
+            { jour: 24, titre: "Aujourd'hui et demain", dateSouvenir: "24 Décembre", photo: "https://picsum.photos/seed/amour24/400/400", texte: "Joyeux Noël mon amour. Notre histoire est belle, mais les chapitres à venir le seront encore plus. Je t'aime." }
+        ];
+
+        // ==========================================
+        // 2. LOGIQUE DE L'APPLICATION
+        // ==========================================
+
+        const grid = document.getElementById('calendar-grid');
+        const modal = document.getElementById('modal');
+        const closeModalBtn = document.getElementById('close-modal');
+        const toast = document.getElementById('toast');
+        const previewBtn = document.getElementById('preview-btn');
+        const previewStatus = document.getElementById('preview-status');
+
+        let previewMode = false;
+        let toastTimeout;
+
+        // Année du calendrier : les cases s'ouvrent en décembre de cette année
+        const ANNEE_CALENDRIER = 2026;
+
+        // Récupérer l'état des cases ouvertes depuis le localStorage
+        let openedBoxes = JSON.parse(localStorage.getItem('calendrierAmourOpened')) || [];
+
+        // Une case est ouvrable si :
+        //  - c'est la case n°1 (toujours disponible),
+        //  - elle a déjà été ouverte (elle reste accessible),
+        //  - ou si la date du système a atteint le jour correspondant en décembre.
+        function canOpen(day) {
+            if (previewMode) return true;
+            if (day === 1) return true;
+            if (openedBoxes.includes(day)) return true;
+
+            const today = new Date();
+            const unlockDate = new Date(ANNEE_CALENDRIER, 11, day); // 11 = décembre, 00:00 locale
+            return today >= unlockDate;
+        }
+
+        // Afficher un message doux
+        function showToast(message) {
+            toast.textContent = message;
+            toast.classList.add('show');
+            clearTimeout(toastTimeout);
+            toastTimeout = setTimeout(() => {
+                toast.classList.remove('show');
+            }, 3500);
+        }
+
+        // Ouvrir la modale Polaroid
+        function openModal(souvenir) {
+            document.getElementById('modal-img').src = souvenir.photo;
+            document.getElementById('modal-date').textContent = souvenir.dateSouvenir;
+            document.getElementById('modal-title').textContent = souvenir.titre;
+            document.getElementById('modal-text').textContent = souvenir.texte;
+            
+            modal.classList.add('active');
+        }
+
+        // Fermer la modale
+        function closeModal() {
+            modal.classList.remove('active');
+        }
+
+        // Gérer le clic sur une case
+        function handleBoxClick(day, boxElement) {
+            if (canOpen(day)) {
+                // Marquer comme ouverte
+                if (!openedBoxes.includes(day)) {
+                    openedBoxes.push(day);
+                    localStorage.setItem('calendrierAmourOpened', JSON.stringify(openedBoxes));
+                    boxElement.classList.remove('locked');
+                    boxElement.classList.add('opened');
+                }
+                
+                // Récupérer les infos du souvenir
+                const souvenir = souvenirs.find(s => s.jour === day);
+                if (souvenir) openModal(souvenir);
+            } else {
+                showToast(`Patience, ce souvenir s'ouvrira le ${day} décembre...`);
+            }
+        }
+
+        // Générer les cases
+        function renderCalendar() {
+            grid.innerHTML = '';
+            
+            // On mélange un peu visuellement ? (L'ordre chronologique est souvent préféré, on garde 1 à 24)
+            souvenirs.forEach(souvenir => {
+                const box = document.createElement('div');
+                box.className = 'box';
+                box.textContent = souvenir.jour;
+                
+                if (openedBoxes.includes(souvenir.jour)) {
+                    box.classList.add('opened');
+                } else if (!canOpen(souvenir.jour)) {
+                    box.classList.add('locked');
+                }
+                
+                box.addEventListener('click', () => handleBoxClick(souvenir.jour, box));
+                grid.appendChild(box);
+            });
+        }
+
+        // Écouteurs d'événements (Modale)
+        closeModalBtn.addEventListener('click', closeModal);
+        modal.addEventListener('click', (e) => {
+            if (e.target === modal) closeModal();
+        });
+
+        // Toggle Mode Aperçu
+        previewBtn.addEventListener('click', () => {
+            previewMode = !previewMode;
+            if (previewMode) {
+                previewStatus.style.display = 'block';
+                previewBtn.textContent = 'Désactiver le mode aperçu';
+                showToast("Mode développeur activé : toutes les cases sont déverrouillées.");
+            } else {
+                previewStatus.style.display = 'none';
+                previewBtn.textContent = 'Mode aperçu (Développement)';
+                showToast("Mode normal activé : vérification des dates active.");
+            }
+            renderCalendar();
+        });
+
+        // Re-vérifier les dates si la page reste ouverte (minuit passé, retour sur l'onglet)
+        setInterval(renderCalendar, 60 * 1000);
+        document.addEventListener('visibilitychange', () => {
+            if (!document.hidden) renderCalendar();
+        });
+
+        // Initialisation
+        renderCalendar();
+
+    </script>
+</body>
+</html>
